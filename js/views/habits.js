@@ -201,7 +201,8 @@ export function openBad(app, id) {
        <div><b>${Math.floor(bestClean(b) / 86400000)}</b><span>Rekord (Tage)</span></div>
        <div><b>${b.relapses.length}</b><span>Rückfälle</span></div>
      </div>
-     <button class="btn urge full mt" data-act="urge">🚨 Ich hab gerade Drang</button>
+     ${b.urgesWon ? `<p class="small muted center mt">🛡️ ${b.urgesWon} ${b.urgesWon === 1 ? 'Drang' : 'Dränge'} besiegt</p>` : ''}
+     <button class="btn urge full mt" data-act="urge" data-id="${b.id}">🚨 Ich hab gerade Drang</button>
      <button class="btn danger full mt" id="bRel">Rückfall eintragen (−${pen} XP)</button>
      ${
        rel.length

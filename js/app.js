@@ -11,6 +11,7 @@ import * as profile from './views/profile.js';
 import * as onboarding from './views/onboarding.js';
 import * as commit from './views/oath.js';
 import * as account from './views/account.js';
+import { urgeKind, urgePlan } from './urges.js';
 
 const VIEWS = { today, habits, body, mind, coach, profile, onboarding, commit, account };
 
@@ -95,25 +96,44 @@ function renderKeep() {
 }
 
 // ---------- Drang-Notfall ----------
-function urge() {
+// Mehrere schlechte Angewohnheiten: erst fragen, wofür der Drang ist
+function pickUrge() {
   const s = S();
-  const k = todayKey();
-  let left = 10 * 60;
-  let timer;
   sheet(
     `<div class="urge-sheet">
       <div class="kicker bad-t">DRANG-NOTFALL</div>
-      <h3 class="sheet-title">Halte 10 Minuten durch.</h3>
-      <p class="muted">Ein Drang ist eine Welle. Sie geht vorbei, wenn du nicht mitschwimmst.</p>
-      <div class="urge-timer" id="uT">10:00</div>
-      <div class="urge-steps">
-        ${['Steh auf und verlass den Raum', 'Handy weg oder in ein anderes Zimmer', '20 Liegestütze oder kaltes Wasser ins Gesicht', 'Drang-Killer-Atmung machen', 'Denk an deine Serie: ' + s.bad.map((b) => `${b.icon} ${fmtSince(cleanMs(b))}`).join(', ')]
-          .map((t, i) => `<label class="urge-step"><input type="checkbox"><span>${esc(t)}</span></label>`)
-          .join('')}
+      <h3 class="sheet-title">Wofür hast du gerade Drang?</h3>
+      <div class="urge-pick">
+        ${s.bad.map((b) => `<button class="urge-opt" data-act="urge" data-id="${b.id}"><span class="urge-opt-ico">${b.icon}</span><span>${esc(b.name)}</span></button>`).join('')}
+        <button class="urge-opt" data-act="urge" data-id="other"><span class="urge-opt-ico">❔</span><span>Etwas anderes</span></button>
       </div>
-      <button class="btn full mt" data-act="breath-start" data-v="urge">🌬️ Drang-Killer-Atmung</button>
-      <button class="btn ghost full mt" data-act="ask" data-v="Ich hab Drang">💬 Mit dem Coach reden</button>
-      <button class="btn primary full mt" id="uOk">💪 Drang überstanden</button>
+    </div>`
+  );
+}
+
+function urge(id) {
+  const s = S();
+  if (!id && s.bad.length > 1) return pickUrge();
+  const k = todayKey();
+  const habit = s.bad.find((b) => b.id === id) || (!id && s.bad.length === 1 ? s.bad[0] : null);
+  const plan = urgePlan(habit ? urgeKind(habit.name) : 'generic');
+  const steps = habit ? [...plan.steps, `Denk an deine Serie: ${habit.icon} ${fmtSince(cleanMs(habit))} clean`] : plan.steps;
+  const chat = habit ? `Ich hab Drang: ${habit.name}` : 'Ich hab Drang';
+  let left = plan.minutes * 60;
+  let timer;
+  sheet(
+    `<div class="urge-sheet">
+      <div class="kicker bad-t">DRANG-NOTFALL${habit ? ` · ${esc(habit.name).toUpperCase()}` : ''}</div>
+      <h3 class="sheet-title">${esc(plan.title)}</h3>
+      <p class="muted">${esc(plan.intro)}</p>
+      <div class="urge-timer" id="uT">${plan.minutes}:00</div>
+      <div class="urge-steps">
+        ${steps.map((t) => `<label class="urge-step"><input type="checkbox"><span>${esc(t)}</span></label>`).join('')}
+      </div>
+      ${plan.help ? `<p class="small muted urge-help">${esc(plan.help)}</p>` : ''}
+      <button class="btn full mt" data-act="breath-start" data-v="${plan.breath}">🌬️ ${esc(plan.breathName)}</button>
+      <button class="btn ghost full mt" data-act="ask" data-v="${esc(chat)}">💬 Mit dem Coach reden</button>
+      <button class="btn primary full mt" id="uOk">💪 ${esc(plan.done)}</button>
     </div>`,
     {
       tall: true,
@@ -132,16 +152,18 @@ function urge() {
         b.querySelector('#uOk').onclick = () => {
           s.urgesBeaten = s.urgesBeaten || {};
           const n = (s.urgesBeaten[k] = (s.urgesBeaten[k] || 0) + 1);
-          if (n <= 3) award(k, 'urge' + n, 15, '🛡️ Drang besiegt');
+          if (habit) habit.urgesWon = (habit.urgesWon || 0) + 1;
+          if (n <= 3) award(k, 'urge' + n, 15, `🛡️ Drang besiegt${habit ? `: ${habit.name}` : ''}`);
           save();
           closeSheet();
-          toast('Stark. Genau so baut man Disziplin.');
+          toast(plan.toast);
           render();
         };
       },
       onClose: () => clearInterval(timer),
     }
   );
+  return undefined;
 }
 
 // ---------- Klicks ----------
@@ -150,7 +172,7 @@ const ACTIONS = {
     const [v, tab] = (el.dataset.v || '').split(':');
     app.go(v, tab || undefined);
   },
-  urge: () => urge(),
+  urge: (el) => urge(el.dataset.id || el.dataset.v || ''),
 };
 for (const V of Object.values(VIEWS)) Object.assign(ACTIONS, V.actions || {});
 

@@ -3,6 +3,7 @@ import { S, todayKey, addDays } from './store.js';
 import { rankFor, xpToday } from './xp.js';
 import { activeHabits, isDone, habitStreak, cleanDays, foodTotals, workoutMin, workoutStreak, hoursLeftToday } from './logic.js';
 import { safetyKind, careState, insightLine, patternsReport, CRISIS_HELP, EATING_HELP } from './insights.js';
+import { urgeKind, urgePlan, urgeCoachText } from './urges.js';
 
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const seedNow = () => Math.floor(Date.now() / 60000);
@@ -120,10 +121,24 @@ function lastWorkoutDaysAgo() {
 }
 
 // ---------- Chat ----------
-const URGE = [
-  `Hör zu. Ein Drang ist eine Welle: Er steigt, er erreicht den Höhepunkt, er geht weg. Meistens in 10 bis 20 Minuten. Du musst nur nicht mitschwimmen.\n\nJetzt sofort:\n1. Steh auf und geh raus aus dem Raum.\n2. Handy weg oder in einen anderen Raum.\n3. 20 Liegestütze oder kaltes Wasser ins Gesicht.\n4. Mach die Drang-Killer-Atmung.`,
-  `Das ist genau der Moment, für den du die Serie aufgebaut hast. Nicht verhandeln, nicht „nur kurz gucken“. Das ist die Lüge, die dein Gehirn dir erzählt.\n\nJetzt: Raum wechseln, Licht an, 20 Liegestütze, Atmung starten. In 15 Minuten lachst du über den Drang.`,
-];
+// Drang im Chat: passenden Plan zur Angewohnheit geben
+function urgeReply(q) {
+  const s = S();
+  const fromText = urgeKind(q);
+  const habit = fromText !== 'generic' ? s.bad.find((b) => urgeKind(b.name) === fromText) : s.bad.length === 1 ? s.bad[0] : null;
+  const kind = fromText !== 'generic' ? fromText : habit ? urgeKind(habit.name) : 'generic';
+  if (kind === 'generic' && s.bad.length > 1) {
+    return {
+      text: 'Wofür hast du gerade Drang? Tipp drauf, dann bekommst du den passenden Notfallplan.',
+      actions: [...s.bad.map((b) => [`${b.icon} ${b.name}`, 'urge', b.id]), ['❔ Etwas anderes', 'urge', 'other']],
+    };
+  }
+  const plan = urgePlan(kind);
+  return {
+    text: urgeCoachText(kind),
+    actions: [['Notfallplan öffnen', 'urge', habit ? habit.id : 'other'], [plan.breathName, 'breath-start', plan.breath]],
+  };
+}
 
 const NOMOTIVATION = [
   `Motivation ist ein Gefühl, und Gefühle kommen und gehen. Du brauchst sie nicht. Mach die kleinste mögliche Version: 2 Minuten. Nur anfangen. Der Rest kommt meistens von allein.`,
@@ -150,8 +165,9 @@ export function reply(input) {
   if (has('tagebuch', 'muster', 'analysier'))
     return { text: patternsReport(), actions: [['Tagebuch öffnen', 'go', 'mind:journal']] };
 
-  if (has('drang', 'urge', 'goon', 'porn', 'geil', 'versuchung', 'rückfall gefahr', 'will gleich', 'craving', 'lust auf'))
-    return { text: pick(URGE, seedNow()), actions: [['Drang-Killer starten', 'breath-start', 'urge']] };
+  const wantsSomething = /(^|[^a-zäöüß])(lust|bock|heißhunger|verlangen)\s+(auf|nach)/.test(q) && !/kein(e|en)?\s+(lust|bock)/.test(q);
+  if (has('drang', 'urge', 'goon', 'porn', 'geil', 'versuchung', 'rückfall gefahr', 'will gleich', 'craving', 'heißhunger') || wantsSomething)
+    return urgeReply(q);
 
   if (has('rückfall', 'mist gebaut', 'versagt', 'verkackt', 'relapse', 'gefallen', 'schwach geworden'))
     return { text: pick(RELAPSE, seedNow()), actions: [['Tagebuch öffnen', 'go', 'mind:journal']] };

@@ -541,6 +541,13 @@ input[type='time'].inp { -webkit-appearance: none; appearance: none; }
 .ai-preview textarea { margin-top: 8px; font-size: 13px; }
 a.btn { color: var(--text); text-decoration: none; }
 
+/* ---------- Drang-Auswahl ---------- */
+.urge-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.urge-opt { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line2); font-size: 14px; font-weight: 650; text-align: left; overflow-wrap: anywhere; }
+.urge-opt:active { border-color: #ff8b96; transform: scale(0.98); }
+.urge-opt-ico { flex: none; font-size: 22px; }
+.urge-help { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+
 /* ---------- Login & Sync ---------- */
 .v-login { padding-bottom: calc(var(--safe-b) + 24px); }
 .login { min-height: calc(100vh - 80px); max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; }

@@ -1,6 +1,6 @@
 // Offline-Modus: speichert die App-Dateien, damit Vow auch ohne Internet startet.
 // Bei jeder neuen Version VERSION hochzählen.
-const VERSION = 'vow-domain-v6';
+const VERSION = 'vow-domain-v7';
 const FILES = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const FILES = [
   './js/logic.js',
   './js/coach.js',
   './js/insights.js',
+  './js/urges.js',
   './js/views/today.js',
   './js/views/habits.js',
   './js/views/body.js',
